@@ -5,6 +5,14 @@
 #include "serial.h"
 #include "vmm.h"
 #include "fat32_vfs.h"
+int fat32_fs_stat(const char *path, struct fs_stat *out);
+int fat32_fs_open(struct file_handle *f, const char *path, uint32_t flags);
+int fat32_fs_write(struct file_handle *f, const void *in, uint32_t len);
+int fat32_fs_close(struct file_handle *f);
+#define fs_stat fat32_fs_stat
+#define fs_open fat32_fs_open
+#define fs_write fat32_fs_write
+#define fs_close fat32_fs_close
 
 #ifndef typeof
 #define typeof __typeof__
