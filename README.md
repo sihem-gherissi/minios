@@ -86,7 +86,7 @@ cat /tmp/user.txt
 run /bin/sleep
 run /bin/crash
 ps
-spawn /bin/spin
+spawn /bin/spin 
 ps
 ```
 
