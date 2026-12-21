@@ -853,5 +853,4 @@ __attribute__((weak)) int fs_close(struct file_handle *f) {
     return -1;
 }
 
-uint8_t net_pool[131072];
-int net_pool_in_use = 0;
+size_t net_alloc_pages = 0;
