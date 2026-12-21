@@ -1,4 +1,5 @@
 #include "console.h"
+#include "net.h"
 #include "serial.h"
 #include "process.h"
 #include "scheduler.h"
@@ -152,6 +153,18 @@ static void execute(char *line) {
             if (node->used) { say(node->name); say(" bytes="); number(node->size); say("\n"); count++; }
         }
         if (!count) say("(empty)\n");
+    else if (same(command, "netinfo")) net_info();
+    else if (same(command, "arp")) net_arp_list();
+    else if (same(command, "dhcp")) { (void)net_dhcp(); }
+    else if (same(command, "ping")) {
+        if (!*rest) say("Usage: ping <ip>\n");
+        else (void)net_ping(rest);
+    }
+    else if (same(command, "dns")) {
+        if (!*rest) say("Usage: dns <host>\n");
+        else (void)net_resolve(rest);
+    }
+    else if (same(command, "nethelp")) say("Network commands: netinfo arp dhcp ping <ip> dns <host>\n");
     } else say("Unknown command. Type help.\n");
 }
 _Noreturn void shell_run(void) {
@@ -166,6 +179,7 @@ _Noreturn void shell_run(void) {
     say("MiniOS64 shell. Type help. Use save to keep files.\nx64> ");
     for (;;) {
         user_poll();
+        net_poll();
         /* Reap completed background jobs after resources were released off-stack.
          * Retain a termination message; process IDs are never reused. */
         struct user_info info;

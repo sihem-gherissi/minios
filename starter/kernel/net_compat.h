@@ -10,8 +10,8 @@
 #define typeof __typeof__
 #endif
 
-static uint8_t net_pool[131072];
-static int net_pool_in_use = 0;
+extern uint8_t net_pool[131072];
+extern int net_pool_in_use;
 
 static inline uint32_t timer_ticks(void) {
     return (uint32_t)timer_now();
