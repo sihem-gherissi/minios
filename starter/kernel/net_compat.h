@@ -1,18 +1,28 @@
 #ifndef STARTER_NET_COMPAT_H
 #define STARTER_NET_COMPAT_H
-#include <stddef.h>
 #include <stdint.h>
 #include "interrupts.h"
 #include "serial.h"
+#include "vmm.h"
 #include "fat32_vfs.h"
 
 #ifndef typeof
 #define typeof __typeof__
 #endif
 
-extern uint8_t net_pool[131072];
-extern int net_pool_in_use;
+#define NET_VM_BASE (VM_ARENA + ((uint64_t)256u * 4096u))
+#define NET_VM_MAX_PAGES 256u
 
+extern size_t net_alloc_pages;
+
+static inline uint64_t net_irq_save(void) {
+    uint64_t flags;
+    __asm__ volatile ("pushfq; pop %0; cli" : "=r"(flags) :: "memory");
+    return flags;
+}
+static inline void net_irq_restore(uint64_t flags) {
+    if (flags & 0x200u) __asm__ volatile ("sti" ::: "memory");
+}
 static inline uint32_t timer_ticks(void) {
     return (uint32_t)timer_now();
 }
@@ -45,12 +55,32 @@ static inline void vga_put_hex(uint32_t v) {
     (void)serial_write(buf);
 }
 static inline void *kmalloc(size_t size) {
-    if (net_pool_in_use || size > sizeof(net_pool)) return NULL;
-    net_pool_in_use = 1;
-    return net_pool;
+    if (net_alloc_pages || size == 0) return NULL;
+    size_t pages = (size + 4095u) / 4096u;
+    if (pages > NET_VM_MAX_PAGES) return NULL;
+    uint64_t flags = net_irq_save();
+    for (size_t i = 0; i < pages; ++i) {
+        if (!vm_alloc_page(NET_VM_BASE + (uint64_t)i * 4096u)) {
+            while (i > 0) {
+                --i;
+                (void)vm_free_page(NET_VM_BASE + (uint64_t)i * 4096u);
+            }
+            net_irq_restore(flags);
+            return NULL;
+        }
+    }
+    net_alloc_pages = pages;
+    net_irq_restore(flags);
+    return (void *)(uintptr_t)NET_VM_BASE;
 }
 static inline void kfree(void *ptr) {
-    if (ptr == net_pool) net_pool_in_use = 0;
+    if (ptr != (void *)(uintptr_t)NET_VM_BASE || !net_alloc_pages) return;
+    uint64_t flags = net_irq_save();
+    for (size_t i = 0; i < net_alloc_pages; ++i) {
+        (void)vm_free_page(NET_VM_BASE + (uint64_t)i * 4096u);
+    }
+    net_alloc_pages = 0;
+    net_irq_restore(flags);
 }
 static inline void heap_trim(void) {}
 #endif
