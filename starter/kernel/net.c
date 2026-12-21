@@ -830,3 +830,25 @@ void net_arp_list(void) {
             vga_putc('\n');
         }
 }
+
+__attribute__((weak)) int fs_stat(const char *path, struct fs_stat *out) {
+    (void)path;
+    (void)out;
+    return -1;
+}
+__attribute__((weak)) int fs_open(struct file_handle *f, const char *path, uint32_t flags) {
+    (void)f;
+    (void)path;
+    (void)flags;
+    return -1;
+}
+__attribute__((weak)) int fs_write(struct file_handle *f, const void *in, uint32_t len) {
+    (void)f;
+    (void)in;
+    (void)len;
+    return -1;
+}
+__attribute__((weak)) int fs_close(struct file_handle *f) {
+    (void)f;
+    return -1;
+}
