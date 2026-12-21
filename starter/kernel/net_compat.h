@@ -5,6 +5,13 @@
 #include "serial.h"
 #include "fat32_vfs.h"
 
+#ifndef typeof
+#define typeof __typeof__
+#endif
+
+static uint8_t net_pool[131072];
+static int net_pool_in_use = 0;
+
 static inline uint32_t timer_ticks(void) {
     static uint32_t fallback_ticks = 0;
     return ++fallback_ticks;
@@ -38,13 +45,12 @@ static inline void vga_put_hex(uint32_t v) {
     (void)serial_write(buf);
 }
 static inline void *kmalloc(size_t size) {
-    static uint8_t net_pool[131072];
-    static int in_use = 0;
-    if (in_use || size > sizeof(net_pool)) return NULL;
-    in_use = 1;
+    if (net_pool_in_use || size > sizeof(net_pool)) return NULL;
+    net_pool_in_use = 1;
     return net_pool;
 }
 static inline void kfree(void *ptr) {
-    (void)ptr;
+    if (ptr == net_pool) net_pool_in_use = 0;
 }
+static inline void heap_trim(void) {}
 #endif
