@@ -2,6 +2,7 @@
 #define STARTER_NET_COMPAT_H
 #include <stddef.h>
 #include <stdint.h>
+#include "interrupts.h"
 #include "serial.h"
 #include "fat32_vfs.h"
 
@@ -13,8 +14,7 @@ static uint8_t net_pool[131072];
 static int net_pool_in_use = 0;
 
 static inline uint32_t timer_ticks(void) {
-    static uint32_t fallback_ticks = 0;
-    return ++fallback_ticks;
+    return (uint32_t)timer_now();
 }
 static inline void task_idle(void) {
     __asm__ volatile ("pause");
