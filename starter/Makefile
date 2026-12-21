@@ -13,7 +13,7 @@ QEMU_FLAGS = -machine pc -cpu qemu64 -m 64 -accel tcg -display none \
 OBJS = build/entry.o build/interrupt_stubs.o build/main.o build/serial.o build/interrupts.o
 OBJS += build/syscall.o build/syscall_entry.o build/syscall_stubs.o
 OBJS += build/capability_test.o
-OBJS += build/block.o build/store.o build/store_wire.o
+OBJS += build/block.o build/store.o build/store_wire.o build/net_wire.o build/tcp_wire.o
 OBJS += build/console.o build/shell.o
 OBJS += build/runtime.o build/pipe.o
 OBJS += build/elf.o build/process.o build/services.o build/user_entry.o build/user_blob.o build/user_test.o
@@ -97,13 +97,15 @@ build/test_memory: tests/test_memory.c kernel/bootmem.c kernel/pmm.c kernel/boot
 	$(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -Ikernel -fsanitize=address,undefined \
 	    -fno-omit-frame-pointer -fno-pie -no-pie tests/test_memory.c kernel/bootmem.c kernel/pmm.c -o $@
 
-test-host: build/test_ipc build/test_memory build/test_handle build/test_syscall build/test_capability build/test_extended $(USER_IMAGES)
+test-host: build/test_ipc build/test_memory build/test_handle build/test_syscall build/test_capability build/test_extended build/test_net_wire build/test_socket_wire $(USER_IMAGES)
 	ASAN_OPTIONS=detect_leaks=1 ./build/test_ipc
 	ASAN_OPTIONS=detect_leaks=1 ./build/test_extended build/user-0.elf
 	ASAN_OPTIONS=detect_leaks=1 ./build/test_memory
 	ASAN_OPTIONS=detect_leaks=1 ./build/test_capability
 	ASAN_OPTIONS=detect_leaks=1 ./build/test_syscall
 	ASAN_OPTIONS=detect_leaks=1 ./build/test_handle
+	ASAN_OPTIONS=detect_leaks=1 ./build/test_net_wire
+	ASAN_OPTIONS=detect_leaks=1 ./build/test_socket_wire
 
 clean:
 	rm -rf build
@@ -124,6 +126,8 @@ build/test_handle: tests/test_handle.c kernel/object.c kernel/handle.c kernel/ha
 
 test-handles: build/kernel.bin build/test_handle
 	ASAN_OPTIONS=detect_leaks=1 ./build/test_handle
+	ASAN_OPTIONS=detect_leaks=1 ./build/test_net_wire
+	ASAN_OPTIONS=detect_leaks=1 ./build/test_socket_wire
 	python3 tests/test_scheduler.py --qemu "$(QEMU)"
 
 .PHONY: test-handles
@@ -236,3 +240,11 @@ demo-disk: build/disk-demo.elf
 test-exec: build/kernel.bin build/disk-demo.elf
 	python3 tests/test_exec.py --qemu "$(QEMU)"
 .PHONY: demo-disk test-exec
+
+build/test_net_wire: tests/net_wire_test.c kernel/net_wire.c kernel/net_wire.h
+	@mkdir -p build
+	$(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -Ikernel -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -no-pie tests/net_wire_test.c kernel/net_wire.c -o $@
+
+build/test_socket_wire: tests/socket_wire_test.c kernel/tcp_wire.c kernel/net_wire.c kernel/tcp_wire.h kernel/net_wire.h
+	@mkdir -p build
+	$(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -Ikernel -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -no-pie tests/socket_wire_test.c kernel/tcp_wire.c kernel/net_wire.c -o $@
