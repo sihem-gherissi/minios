@@ -12,13 +12,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install toolchain
-        run: sudo apt-get update && sudo apt-get install -y build-essential nasm make
-      - name: Inspect build configuration
+        run: sudo apt-get update && sudo apt-get install -y build-essential nasm make python3
+      - name: Build x86_64 starter kernel
+        run: make -C starter all
+      - name: Run x86_64 ASan host tests (including net_wire and socket_wire)
+        run: make -C starter test-host
+      - name: Verify root wire and startup host tests
         run: |
-          if [ -f "Makefile" ]; then
-            make --version
-            make -n || true
-          fi
+          make test-wire
+          make test-startup
       - name: Verify repository files
         run: |
           test -f LICENSE
