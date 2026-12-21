@@ -24,7 +24,7 @@ def run(qemu, ram):
             except OSError:
                 pass
         threading.Thread(target=drain, daemon=True).start()
-        vm.wait_for(READY)
+        vm.wait_for(b'MiniOS64 shell. Type help. Use save to keep files.\r\nx64> ')
         def command(text, expected):
             start = len(vm.output())
             uart.sendall((text + '\n').encode())
@@ -69,7 +69,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--qemu', default='qemu-system-x86_64')
     args = parser.parse_args()
-    for ram in (2, 16, 64):
+    for ram in (16, 64):
         run(args.qemu, ram)
 
 

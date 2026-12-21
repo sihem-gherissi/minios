@@ -153,7 +153,7 @@ static void execute(char *line) {
             if (node->used) { say(node->name); say(" bytes="); number(node->size); say("\n"); count++; }
         }
         if (!count) say("(empty)\n");
-    else if (same(command, "netinfo")) net_info();
+    } else if (same(command, "netinfo")) net_info();
     else if (same(command, "arp")) net_arp_list();
     else if (same(command, "dhcp")) { (void)net_dhcp(); }
     else if (same(command, "ping")) {
@@ -165,7 +165,7 @@ static void execute(char *line) {
         else (void)net_resolve(rest);
     }
     else if (same(command, "nethelp")) say("Network commands: netinfo arp dhcp ping <ip> dns <host>\n");
-    } else say("Unknown command. Type help.\n");
+    else say("Unknown command. Type help.\n");
 }
 _Noreturn void shell_run(void) {
     filesystem = user_filesystem();
