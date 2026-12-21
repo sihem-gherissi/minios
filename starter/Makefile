@@ -5,7 +5,7 @@ AS = nasm
 LD = ld
 OBJCOPY = objcopy
 QEMU ?= qemu-system-x86_64
-CFLAGS = -m64 -std=c11 -ffreestanding -fno-builtin -fno-pic -fno-pie \
+CFLAGS = -m64 -march=x86-64 -mtune=generic -std=c11 -ffreestanding -fno-builtin -fno-pic -fno-pie \
          -fno-stack-protector -fno-asynchronous-unwind-tables -mno-red-zone \
          -mno-mmx -mno-sse -mno-sse2 -msoft-float -O2 -g -Wall -Wextra -Werror -MMD -MP
 QEMU_FLAGS = -machine pc -cpu qemu64 -m 64 -accel tcg -display none \
