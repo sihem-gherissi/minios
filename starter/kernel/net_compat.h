@@ -9,10 +9,10 @@ int fat32_fs_stat(const char *path, struct fs_stat *out);
 int fat32_fs_open(struct file_handle *f, const char *path, uint32_t flags);
 int fat32_fs_write(struct file_handle *f, const void *in, uint32_t len);
 int fat32_fs_close(struct file_handle *f);
-#define fs_stat fat32_fs_stat
-#define fs_open fat32_fs_open
-#define fs_write fat32_fs_write
-#define fs_close fat32_fs_close
+#define fs_stat(p, o) fat32_fs_stat((p), (o))
+#define fs_open(f, p, fl) fat32_fs_open((f), (p), (fl))
+#define fs_write(f, i, l) fat32_fs_write((f), (i), (l))
+#define fs_close(f) fat32_fs_close((f))
 
 #ifndef typeof
 #define typeof __typeof__
