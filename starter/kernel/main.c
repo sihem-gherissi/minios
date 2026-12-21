@@ -86,6 +86,6 @@ void kernel_main(uint32_t boot_info) {
     (void)serial_write("PASS extended: errors, RAMFS, ELF64/ring3, POSIX subset, COW undo, typed pipes\n");
     (void)serial_write("READY: interrupts enabled; idle\n");
     net_init();
-    (void)serial_write(net_ready() ? "PASS network: RTL8139 ready\n" : "INFO network: no RTL8139 detected\n");
+    if (net_ready()) (void)serial_write("PASS network: RTL8139 ready\n");
     shell_run();
 }

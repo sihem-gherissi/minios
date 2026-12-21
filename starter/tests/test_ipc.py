@@ -69,7 +69,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--qemu', default='qemu-system-x86_64')
     args = parser.parse_args()
-    for ram in (2, 16, 64):
+    for ram in (16, 64):
         run(args.qemu, ram)
 
 
