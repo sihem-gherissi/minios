@@ -26,8 +26,8 @@ jobs:
           printf "netinfo\n" | timeout 8 qemu-system-x86_64 -machine pc -cpu qemu64 -m 64 -accel tcg -display none -serial stdio -monitor none -netdev user,id=net0 -device rtl8139,netdev=net0 -no-reboot -no-shutdown -d int -D /tmp/qemu.log -kernel starter/build/kernel.bin || true
           echo "=== QEMU FAULT LOG ==="
           grep -E "v=06|v=0e|RIP=" /tmp/qemu.log | head -n 20 || true
-          RIP=$(grep -m1 "v=06" -A2 /tmp/qemu.log | grep -oE "RIP=[0-9a-f]+" | head -n1 | cut -d= -f2 || true)
-          if [ -n "$RIP" ]; then echo "Faulting RIP=0x$RIP"; addr2line -f -e starter/build/kernel.elf "0x$RIP" || true; fi
+          RIP=$(grep -m1 "v=06" /tmp/qemu.log | grep -oE "pc=[0-9a-f]+" | head -n1 | cut -d= -f2 || true)
+          if [ -n "$RIP" ]; then echo "Faulting RIP=0x$RIP"; addr2line -f -i -e starter/build/kernel.elf "0x$RIP" || true; objdump -d --start-address="0x$(printf %x $((0x$RIP - 16)))" --stop-address="0x$(printf %x $((0x$RIP + 16)))" starter/build/kernel.elf || true; fi
       - name: Run QEMU IPC test
         run: python3 starter/tests/test_ipc.py --qemu qemu-system-x86_64
       - name: Verify repository files
