@@ -1,4 +1,5 @@
 #include "serial.h"
+#include "net.h"
 #include "interrupts.h"
 #include "vmm.h"
 #include "scheduler.h"
@@ -84,5 +85,7 @@ void kernel_main(uint32_t boot_info) {
     (void)serial_write("PASS IPC: child grants, process handles, blocking waits, EOF, cancellation\n");
     (void)serial_write("PASS extended: errors, RAMFS, ELF64/ring3, POSIX subset, COW undo, typed pipes\n");
     (void)serial_write("READY: interrupts enabled; idle\n");
+    net_init();
+    (void)serial_write(net_ready() ? "PASS network: RTL8139 ready\n" : "INFO network: no RTL8139 detected\n");
     shell_run();
 }
