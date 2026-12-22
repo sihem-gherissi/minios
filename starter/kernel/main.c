@@ -7,7 +7,7 @@
 #include "process.h"
 #include "pipe.h"
 #include "console.h"
-#include "fat32.h"
+extern int fat32_mount(void);
 extern _Noreturn void shell_run(void);
 _Static_assert(sizeof(void *) == 8, "This starter requires x86_64");
 #ifndef TEST_FAULT
