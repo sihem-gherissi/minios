@@ -1,5 +1,6 @@
 #include "console.h"
 #include "net.h"
+extern int fat32_ready(void);
 #include "serial.h"
 #include "process.h"
 #include "scheduler.h"
@@ -125,9 +126,18 @@ static void execute(char *line) {
     }
     if (name) { say("Unexpected arguments\n"); return; }
     if (same(command, "help")) {
-        say("MiniOS64 commands:\nhelp clear version mem uptime ls disk save\ncat <name> | write <name> <text> | rm <name>\nrunfile <name> | programs | run <program> | spawn <program> | ps | kill <pid>\n");
-        say("Use save to persist files on a dedicated disk. Names are relative; no slash or dot-dot.\n");
+        say("MiniOS64 commands:\nhelp clear version status mem uptime ls disk save\ncat <name> | write <name> <text> | rm <name>\nrunfile <name> | programs | run <program> | spawn <program> | ps | kill <pid>\n");
+        say("Network: netinfo arp dhcp ping <ip> dns <host> nethelp\nUse save to persist files on a dedicated disk. Names are relative; no slash or dot-dot.\n");
     } else if (same(command, "version")) say("MiniOS64 x86_64 experimental kernel; ABI 1.4\n");
+    else if (same(command, "status")) {
+        int nr = net_ready();
+        say("System: MiniOS64 x86_64 ABI 1.4\n");
+        say("Security: W^X/NX, Ring3 CR3 isolation, capabilities enforced\n");
+        say("Memory: free="); number(pmm_free_count()); say(" managed="); number(pmm_frame_count()); say(" frames\n");
+        say("Uptime: "); number(timer_now()); say(" ticks (~100 Hz)\n");
+        say(fat32_ready() ? "Storage: FAT32 mounted\n" : "Storage: FAT32 offline\n");
+        say(nr == 0 ? "Network: configured\n" : nr == -107 ? "Network: link-up (run dhcp)\n" : "Network: offline\n");
+    }
     else if (same(command, "clear")) console_clear();
     else if (same(command, "uptime")) { say("Delivered timer ticks="); number(timer_now()); say(" (~100 Hz)\n"); }
     else if (same(command, "mem")) { say("Frames free="); number(pmm_free_count()); say(" managed="); number(pmm_frame_count()); say("\n"); }
