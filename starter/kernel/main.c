@@ -7,6 +7,7 @@
 #include "process.h"
 #include "pipe.h"
 #include "console.h"
+extern int fat32_mount(void);
 extern _Noreturn void shell_run(void);
 _Static_assert(sizeof(void *) == 8, "This starter requires x86_64");
 #ifndef TEST_FAULT
@@ -87,5 +88,6 @@ void kernel_main(uint32_t boot_info) {
     (void)serial_write("READY: interrupts enabled; idle\n");
     net_init();
     if (net_ready() != -100) (void)serial_write("PASS network: RTL8139 ready\n");
+    if (fat32_mount() == 0) (void)serial_write("PASS storage: FAT32 mounted\n");
     shell_run();
 }
