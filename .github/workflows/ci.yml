@@ -23,7 +23,7 @@ jobs:
           make test-startup
       - name: Smoke-boot x86_64 kernel with RTL8139 in QEMU
         run: |
-          truncate -s 34M /tmp/fat32.img && mkfs.vfat -F 32 /tmp/fat32.img
+          truncate -s 34M /tmp/fat32.img && mkfs.vfat -F 32 -s 1 /tmp/fat32.img
           (sleep 5; printf "dhcp\n"; sleep 4; printf "netinfo\n"; sleep 2) | timeout 18 qemu-system-x86_64 -machine pc -cpu qemu64 -m 64 -accel tcg -display none -serial stdio -monitor none -drive file=/tmp/fat32.img,format=raw,if=ide,index=0 -netdev user,id=net0 -device rtl8139,netdev=net0 -no-reboot -no-shutdown -kernel starter/build/kernel.bin || true
       - name: Run QEMU IPC test
         run: python3 starter/tests/test_ipc.py --qemu qemu-system-x86_64
