@@ -1,6 +1,7 @@
 #include "console.h"
 #include "net.h"
 extern int fat32_ready(void);
+extern void fat32_fs_list(void);
 #include "serial.h"
 #include "process.h"
 #include "scheduler.h"
@@ -126,7 +127,7 @@ static void execute(char *line) {
     }
     if (name) { say("Unexpected arguments\n"); return; }
     if (same(command, "help")) {
-        say("MiniOS64 commands:\nhelp clear version status mem uptime ls disk save\ncat <name> | write <name> <text> | rm <name>\nrunfile <name> | programs | run <program> | spawn <program> | ps | kill <pid>\n");
+        say("MiniOS64 commands:\nhelp clear version status mem uptime ls files disk save\ncat <name> | write <name> <text> | rm <name>\nrunfile <name> | programs | run <program> | spawn <program> | ps | kill <pid>\n");
         say("Network: netinfo arp dhcp ping <ip> dns <host> nethelp\nUse save to persist files on a dedicated disk. Names are relative; no slash or dot-dot.\n");
     } else if (same(command, "version")) say("MiniOS64 x86_64 experimental kernel; ABI 1.4\n");
     else if (same(command, "status")) {
@@ -163,6 +164,9 @@ static void execute(char *line) {
             if (node->used) { say(node->name); say(" bytes="); number(node->size); say("\n"); count++; }
         }
         if (!count) say("(empty)\n");
+    } else if (same(command, "files")) {
+        if (!fat32_ready()) say("FAT32 offline\n");
+        else fat32_fs_list();
     } else if (same(command, "netinfo")) net_info();
     else if (same(command, "arp")) net_arp_list();
     else if (same(command, "dhcp")) { (void)net_dhcp(); }
