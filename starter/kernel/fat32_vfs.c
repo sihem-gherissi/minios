@@ -17,3 +17,7 @@ int fat32_fs_close(struct file_handle *f) {
     if (!fat32_ready() || !fat32_ops.close) return -1;
     return fat32_ops.close(f);
 }
+void fat32_fs_list(void) {
+    if (!fat32_ready() || !fat32_ops.list) return;
+    fat32_ops.list();
+}
