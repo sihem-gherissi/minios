@@ -1,5 +1,6 @@
 #include "console.h"
 #include "net.h"
+#include "kv_client.h"
 extern int fat32_ready(void);
 extern void fat32_fs_list(void);
 #include "serial.h"
@@ -109,6 +110,16 @@ static void execute(char *line) {
         if (!status) say("Killed process\n");
         return;
     }
+    if (same(command, "kv")) {
+        while (*rest == ' ') rest++;
+        char *port_arg = rest;
+        while (*rest && *rest != ' ') rest++;
+        if (*rest) *rest++ = 0;
+        while (*rest == ' ') rest++;
+        if (!name || !port_arg || !*rest) { say("Usage: kv <ip> <port> <command>\n"); return; }
+        (void)kv_command(name, port_arg, rest);
+        return;
+    }
     if (same(command, "run") || same(command, "spawn")) {
         static const char *const programs[] = {"demo", "fault", "io", "spin", "nx", "interrupt", "empty", "abort", "readonly", "probe-a", "probe-b", "txspin", "ipc"};
         unsigned i;
@@ -128,7 +139,7 @@ static void execute(char *line) {
     if (name) { say("Unexpected arguments\n"); return; }
     if (same(command, "help")) {
         say("MiniOS64 commands:\nhelp clear version status mem uptime ls files disk save\ncat <name> | write <name> <text> | rm <name>\nrunfile <name> | programs | run <program> | spawn <program> | ps | kill <pid>\n");
-        say("Network: netinfo arp dhcp ping <ip> dns <host> nethelp\nUse save to persist files on a dedicated disk. Names are relative; no slash or dot-dot.\n");
+        say("Network: netinfo arp dhcp ping <ip> dns <host> kv <ip> <port> <cmd> nethelp\nUse save to persist files on a dedicated disk. Names are relative; no slash or dot-dot.\n");
     } else if (same(command, "version")) say("MiniOS64 x86_64 experimental kernel; ABI 1.4\n");
     else if (same(command, "status")) {
         int nr = net_ready();
