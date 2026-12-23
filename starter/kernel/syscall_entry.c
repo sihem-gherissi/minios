@@ -83,6 +83,12 @@ int syscall_selftest(void) {
     duplicate = r.value;
     r = syscall_invoke(SYS_HANDLE_DUPLICATE, duplicate, 0, 0, 0, 0, 0);
     if (r.status != SYS_EACCESS || r.value) return 0;
+    r = syscall_invoke(SYS_NET_STATUS, duplicate, 0, 0, 0, 0, 0);
+    if (r.status != SYS_EACCESS || r.value) return 0;
+    r = syscall_invoke(SYS_NET_STATUS, h, 0, 0, 0, 0, 0);
+    if (r.status || r.value > 2) return 0;
+    r = syscall_invoke(SYS_NET_STATUS, h, 1, 0, 0, 0, 0);
+    if (r.status != SYS_EINVAL || r.value) return 0;
     r = syscall_invoke(SYS_HANDLE_RESTRICT, h, CAP_READ, 0, 0, 0, 0);
     if (r.status || r.value) return 0;
     r = syscall_invoke(SYS_HANDLE_RESTRICT, h, CAP_ALL, 0, 0, 0, 0);
