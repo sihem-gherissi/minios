@@ -111,7 +111,11 @@ static void execute(char *line) {
         return;
     }
     if (same(command, "kv")) {
-        char *port_arg = token(&rest);
+        while (*rest == ' ') rest++;
+        char *port_arg = rest;
+        while (*rest && *rest != ' ') rest++;
+        if (*rest) *rest++ = 0;
+        while (*rest == ' ') rest++;
         if (!name || !port_arg || !*rest) { say("Usage: kv <ip> <port> <command>\n"); return; }
         (void)kv_command(name, port_arg, rest);
         return;
