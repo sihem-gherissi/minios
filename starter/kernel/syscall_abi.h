@@ -31,7 +31,8 @@
 #define SYS_YIELD UINT64_C(22)
 #define SYS_SLEEP UINT64_C(23)
 #define SYS_WAIT_MANY UINT64_C(24)
-#define SYS_CALL_COUNT 25u
+#define SYS_NET_STATUS UINT64_C(25)
+#define SYS_CALL_COUNT 26u
 #define WAIT_ITEMS 8u
 struct wait_item { uint64_t handle, signals; };
 #define SIGNAL_EXITED UINT64_C(1)

@@ -3,6 +3,7 @@
 #include "scheduler.h"
 #include "process.h"
 #include <stddef.h>
+extern int net_ready(void);
 _Static_assert(sizeof(struct syscall_result) == 16, "SysV result registers");
 _Static_assert(offsetof(struct syscall_result, value) == 8, "SysV second result");
 void syscall_dispatch(struct interrupt_frame *f) {
@@ -15,6 +16,21 @@ void syscall_dispatch(struct interrupt_frame *f) {
     if (number == SYS_ERROR_GET) {
         r = (struct syscall_result){ SYS_EINVAL, 0 };
         if (!(args[2] | args[3] | args[4] | args[5])) r = error_field(error, args[0], args[1]);
+    } else if (number == SYS_NET_STATUS) {
+        if (args[1] | args[2] | args[3] | args[4] | args[5]) {
+            r = (struct syscall_result){ SYS_EINVAL, 0 };
+        } else {
+            struct object *obj = NULL;
+            enum object_status st = handle_pin(table, args[0], CAP_NET, &obj);
+            if (st == OBJ_OK) {
+                int nr = net_ready();
+                object_put(obj);
+                r = (struct syscall_result){ SYS_OK, (uint64_t)(nr == 0 ? 2 : nr == -107 ? 1 : 0) };
+            } else {
+                r = (struct syscall_result){ st == OBJ_DENIED ? SYS_EACCESS : SYS_EBADHANDLE, 0 };
+            }
+        }
+        error_record(error, r.status, number, CAP_NET);
     } else {
         int handled = services_dispatch(f, &r);
         if (handled == 2) return;
