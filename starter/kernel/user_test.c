@@ -31,7 +31,7 @@ int user_selftest(void) {
     if (!bytes_equal(filesystem.image.nodes[0].data, "commit", 6)) return 220;
     result = user_run(user_elf_6, (size_t)(user_elf_6_end - user_elf_6), NULL, 0);
     if (result || pmm_free_count() != before || filesystem.root.refs != 1) return 221;
-    result = user_run(user_elf_12, (size_t)(user_elf_12_end - user_elf_12), &filesystem, CAP_ALL); if (result != 0) return (int)(result < 0 ? 500 - result : 300 + result); if (pmm_free_count() != before) return 212;
+    RUN(12, 0);
     return 0;
 }
 
