@@ -7,6 +7,7 @@
 #include "process.h"
 #include "pipe.h"
 #include "console.h"
+#include "kheap.h"
 extern int block_init(void);
 extern int fat32_mount(void);
 extern _Noreturn void shell_run(void);
@@ -42,6 +43,11 @@ void kernel_main(uint32_t boot_info) {
     }
     (void)serial_write("PASS PMM: memory map, ownership, exhaustion/reuse\n");
     (void)serial_write("PASS VMM: 4 KiB, W^X, NULL/stack guards, map/unmap\n");
+    if (!kheap_selftest()) {
+        (void)serial_write("ERROR: kernel heap self-test failed\n");
+        for (;;) __asm__ volatile ("cli; hlt");
+    }
+    (void)serial_write("PASS heap: split, coalesce, bad-free rejection, page return\n");
     timer_wait(3);
     (void)serial_write("PASS PIT: IRQ0 ticking at ~100 Hz\n");
     if (TEST_FAULT >= 15 && TEST_FAULT <= 20) memory_test_fault(TEST_FAULT);

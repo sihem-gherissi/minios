@@ -777,7 +777,6 @@ int net_fetch(const char *address, const char *remote, const char *destination) 
         }
     }
     kfree(file);
-    heap_trim();
     if (!error) {
         vga_puts("Fetched bytes=");
         vga_put_dec(total);
@@ -831,4 +830,3 @@ void net_arp_list(void) {
         }
 }
 
-size_t net_alloc_pages = 0;

@@ -4,6 +4,7 @@
 #include "interrupts.h"
 #include "serial.h"
 #include "vmm.h"
+#include "kheap.h"
 #include "fat32_vfs.h"
 int fat32_fs_stat(const char *path, struct fs_stat *out);
 int fat32_fs_open(struct file_handle *f, const char *path, uint32_t flags);
@@ -17,11 +18,6 @@ int fat32_fs_close(struct file_handle *f);
 #ifndef typeof
 #define typeof __typeof__
 #endif
-
-#define NET_VM_BASE (VM_ARENA + ((uint64_t)256u * 4096u))
-#define NET_VM_MAX_PAGES 256u
-
-extern size_t net_alloc_pages;
 
 static inline uint64_t net_irq_save(void) {
     uint64_t flags;
@@ -62,33 +58,4 @@ static inline void vga_put_hex(uint32_t v) {
     buf[10] = '\0';
     (void)serial_write(buf);
 }
-static inline void *kmalloc(size_t size) {
-    if (net_alloc_pages || size == 0) return NULL;
-    size_t pages = (size + 4095u) / 4096u;
-    if (pages > NET_VM_MAX_PAGES) return NULL;
-    uint64_t flags = net_irq_save();
-    for (size_t i = 0; i < pages; ++i) {
-        if (!vm_alloc_page(NET_VM_BASE + (uint64_t)i * 4096u)) {
-            while (i > 0) {
-                --i;
-                (void)vm_free_page(NET_VM_BASE + (uint64_t)i * 4096u);
-            }
-            net_irq_restore(flags);
-            return NULL;
-        }
-    }
-    net_alloc_pages = pages;
-    net_irq_restore(flags);
-    return (void *)(uintptr_t)NET_VM_BASE;
-}
-static inline void kfree(void *ptr) {
-    if (ptr != (void *)(uintptr_t)NET_VM_BASE || !net_alloc_pages) return;
-    uint64_t flags = net_irq_save();
-    for (size_t i = 0; i < net_alloc_pages; ++i) {
-        (void)vm_free_page(NET_VM_BASE + (uint64_t)i * 4096u);
-    }
-    net_alloc_pages = 0;
-    net_irq_restore(flags);
-}
-static inline void heap_trim(void) {}
 #endif

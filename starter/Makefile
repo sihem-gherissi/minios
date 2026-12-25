@@ -12,7 +12,7 @@ QEMU_FLAGS = -machine pc -cpu qemu64 -m 64 -accel tcg -display none \
              -serial stdio -monitor none -nic none -no-reboot -no-shutdown
 OBJS = build/entry.o build/interrupt_stubs.o build/main.o build/serial.o build/interrupts.o
 OBJS += build/syscall.o build/syscall_entry.o build/syscall_stubs.o
-OBJS += build/capability_test.o
+OBJS += build/capability_test.o build/kheap.o
 OBJS += build/block.o build/store.o build/store_wire.o build/net_wire.o build/tcp_wire.o build/pci.o build/rtl8139.o build/fat32.o build/fat32_vfs.o build/net.o build/socket.o build/kv_client.o
 OBJS += build/console.o build/shell.o
 OBJS += build/runtime.o build/pipe.o
@@ -97,7 +97,8 @@ build/test_memory: tests/test_memory.c kernel/bootmem.c kernel/pmm.c kernel/boot
 	$(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -Ikernel -fsanitize=address,undefined \
 	    -fno-omit-frame-pointer -fno-pie -no-pie tests/test_memory.c kernel/bootmem.c kernel/pmm.c -o $@
 
-test-host: build/test_ipc build/test_memory build/test_handle build/test_syscall build/test_capability build/test_extended build/test_net_wire build/test_socket_wire $(USER_IMAGES)
+test-host: build/test_kheap build/test_ipc build/test_memory build/test_handle build/test_syscall build/test_capability build/test_extended build/test_net_wire build/test_socket_wire $(USER_IMAGES)
+	ASAN_OPTIONS=detect_leaks=1 ./build/test_kheap
 	ASAN_OPTIONS=detect_leaks=1 ./build/test_ipc
 	ASAN_OPTIONS=detect_leaks=1 ./build/test_extended build/user-0.elf
 	ASAN_OPTIONS=detect_leaks=1 ./build/test_memory
@@ -248,3 +249,7 @@ build/test_net_wire: tests/net_wire_test.c kernel/net_wire.c kernel/net_wire.h
 build/test_socket_wire: tests/socket_wire_test.c kernel/tcp_wire.c kernel/net_wire.c kernel/tcp_wire.h kernel/net_wire.h
 	@mkdir -p build
 	$(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -Ikernel -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -no-pie tests/socket_wire_test.c kernel/tcp_wire.c kernel/net_wire.c -o $@
+build/test_kheap: tests/test_kheap.c kernel/kheap.c kernel/kheap.h kernel/vmm.h
+	@mkdir -p build
+	$(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -Ikernel -fsanitize=address,undefined \
+	    -fno-omit-frame-pointer -fno-pie -no-pie tests/test_kheap.c -o $@
