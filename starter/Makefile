@@ -47,7 +47,7 @@ build/interrupt_stubs.o: boot/interrupts.asm
 
 build/%.o: kernel/%.c
 	@mkdir -p build
-	$(CC) $(CFLAGS) -c $< -o $@
+	$(CC) $(CFLAGS) -Os -c $< -o $@
 
 build/kernel.elf: $(OBJS) linker.ld
 	$(LD) -m elf_x86_64 -nostdlib -T linker.ld -o $@ $(OBJS)

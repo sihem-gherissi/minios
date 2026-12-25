@@ -12,11 +12,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install toolchain and QEMU
-        run: sudo apt-get update && sudo apt-get install -y build-essential nasm make python3 qemu-system-x86
+        run: sudo apt-get update && sudo apt-get install -y build-essential nasm make python3 qemu-system-x86 dosfstools
       - name: Build x86_64 starter kernel
         run: make -C starter all && size starter/build/kernel.elf
-      - name: Run x86_64 ASan host tests (including net_wire and socket_wire)
-        run: make -C starter test-host
+      - name: Run x86_64 host and QEMU tests
+        run: make -C starter test
       - name: Verify root wire and startup host tests
         run: |
           make test-wire
@@ -24,9 +24,11 @@ jobs:
       - name: Smoke-boot x86_64 kernel with RTL8139 in QEMU
         run: |
           truncate -s 34M /tmp/fat32.img && mkfs.vfat -F 32 -s 1 /tmp/fat32.img
-          (sleep 5; printf "dhcp\n"; sleep 4; printf "netinfo\n"; sleep 2) | timeout 18 qemu-system-x86_64 -machine pc -cpu qemu64 -m 64 -accel tcg -display none -serial stdio -monitor none -drive file=/tmp/fat32.img,format=raw,if=ide,index=0 -netdev user,id=net0 -device rtl8139,netdev=net0 -no-reboot -no-shutdown -kernel starter/build/kernel.bin || true
-      - name: Run QEMU IPC test
-        run: python3 starter/tests/test_ipc.py --qemu qemu-system-x86_64
+          (sleep 5; printf "dhcp\n"; sleep 4; printf "netinfo\n"; sleep 2) | timeout 18 qemu-system-x86_64 -machine pc -cpu qemu64 -m 64 -accel tcg -display none -serial stdio -monitor none -drive file=/tmp/fat32.img,format=raw,if=ide,index=0 -netdev user,id=net0 -device rtl8139,netdev=net0 -no-reboot -no-shutdown -kernel starter/build/kernel.bin > /tmp/smoke.log || true
+          cat /tmp/smoke.log
+          grep -q "PASS network: RTL8139 ready" /tmp/smoke.log
+          grep -q "PASS storage: FAT32 mounted" /tmp/smoke.log
+          grep -q "DHCP bound" /tmp/smoke.log
       - name: Verify repository files
         run: |
           test -f LICENSE

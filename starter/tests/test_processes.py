@@ -33,7 +33,7 @@ def run(qemu, ram):
             deadline = time.monotonic() + 9
             while True:
                 output = vm.output()[start:]
-                if expected in output and b'x64> ' in output:
+                if expected in output and output.endswith(b'x64> '):
                     return output
                 assert time.monotonic() < deadline, output
                 time.sleep(.01)
