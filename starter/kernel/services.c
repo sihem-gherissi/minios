@@ -1,12 +1,49 @@
 #include "process.h"
 #include "user_vm.h"
 #include "pipe.h"
+#include "console.h"
+#include "serial.h"
 
 static int64_t output_range(uint64_t address, size_t length) {
     if (!vm_user_check(address, length, 1)) return SYS_EFAULT;
     return vm_user_prepare(address, length) ? SYS_OK : SYS_ENOMEM;
 }
-static const unsigned arguments[SYS_CALL_COUNT] = {1,1,1,2,2,2,1,5,3,3,2,3,1,0,0,1,3,4,4,1,1,3,0,1,3};
+static const unsigned arguments[SYS_CALL_COUNT] = {1,1,1,2,2,2,1,5,3,3,2,3,1,0,0,1,3,4,4,1,1,3,0,1,3,1,3,3}; /* index 25 (NET_STATUS) is handled earlier */
+/* Keys typed but not read by any program stay in the hardware for the shell. */
+static int console_call(struct interrupt_frame *f, struct handle_table *t, const uint64_t a[6],
+                        struct syscall_result *result) {
+    int reading = f->rax == SYS_CONSOLE_READ;
+    struct object *o = NULL;
+    enum object_status s = handle_pin(t, a[0], CAP_CONSOLE, &o);
+    if (s != OBJ_OK) { result->status = s == OBJ_DENIED ? SYS_EACCESS : SYS_EBADHANDLE; return 1; }
+    object_put(o);
+    if (a[2] > CONSOLE_BYTES) return 1; /* result already holds SYS_EINVAL */
+    char data[CONSOLE_BYTES];
+    size_t done = 0;
+    if (!reading) {
+        if (!vm_user_read(data, a[1], a[2])) { result->status = SYS_EFAULT; return 1; }
+        for (size_t i = 0; i < a[2]; i++) {
+            char c = data[i], text[2] = {c, 0};
+            if (c != '\n' && c != '\b' && (c < 32 || c > 126)) text[0] = c == '\t' ? ' ' : '?';
+            (void)serial_write(text);
+        }
+        done = a[2];
+    } else {
+        if (!user_foreground()) { result->status = SYS_EACCESS; return 1; }
+        int64_t status = output_range(a[1], a[2]);
+        if (status) { result->status = status; return 1; }
+        while (done < a[2]) {
+            int c = console_input();
+            if (c < 0) break;
+            if (c == 3) { user_finish(f, -2002); return 2; }
+            data[done++] = (char)c;
+        }
+        if (!done && a[2]) { result->status = SYS_EAGAIN; return 1; }
+        if (!vm_user_write(a[1], data, done)) { result->status = SYS_EFAULT; return 1; }
+    }
+    *result = (struct syscall_result){SYS_OK, done};
+    return 1;
+}
 int services_dispatch(struct interrupt_frame *f, struct syscall_result *result) {
     uint64_t number = f->rax;
     if (number < SYS_EXIT || number >= SYS_CALL_COUNT) return 0;
@@ -20,6 +57,7 @@ int services_dispatch(struct interrupt_frame *f, struct syscall_result *result) 
         number != SYS_FS_READ && number != SYS_FS_WRITE && number != SYS_FS_SEEK) {
         result->status = SYS_EBUSY; return 1;
     }
+    if (number == SYS_CONSOLE_WRITE || number == SYS_CONSOLE_READ) return console_call(f, t, a, result);
     if (number >= SYS_PROCESS_SPAWN) return process_services(f, result);
     unsigned char buffer[FS_BYTES]; size_t done = 0; int64_t status = SYS_EINVAL;
     if (number == SYS_FS_OPEN) {

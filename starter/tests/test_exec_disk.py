@@ -51,9 +51,26 @@ def run(qemu, disk):
             return int(re.search(rb'Frames free=(\d+)', command('mem', b'Frames free='))[1])
         baseline = free()
         for _ in range(3):
-            command('exec HELLO.ELF', b'[exit] 0')
+            command('exec HELLO.ELF', b'hello from disk\r\n[exit] 0')
             command('exec big.elf', b'[exit] 0')
         command('cat hello.txt', b'hello from disk')
+
+        def interact(text, expected):
+            start = len(vm.output())
+            uart.sendall(text.encode())
+            deadline = time.monotonic() + 10
+            while expected not in vm.output()[start:]:
+                assert time.monotonic() < deadline, vm.output()[-600:]
+                time.sleep(.01)
+        interact('exec CALC.ELF\n', b'calc> ')
+        interact('12*34\n', b'408\r\ncalc> ')
+        interact('7 - 1x\b0\n', b'-3\r\ncalc> ')
+        interact('1/0\n', b'division by zero\r\ncalc> ')
+        # Idle far longer than the foreground CPU limit: waiting must not count.
+        time.sleep(3)
+        interact('q\n', b'[exit] 0\r\nx64> ')
+        interact('exec CALC.ELF\n', b'calc> ')
+        interact('\x03', b'[exit] -2002\r\nx64> ')
         command('exec NOPE.ELF', b'exec: file not found')
         command('exec BAD.ELF', b'[exit] -12')
         command('exec HUGE.ELF', b'exec: file is empty or larger than 256 KiB')
@@ -70,6 +87,7 @@ def main():
     parser.add_argument('--qemu', default='qemu-system-x86_64')
     args = parser.parse_args()
     files = [('HELLO.ELF', (ROOT / 'build/HELLO.ELF').read_bytes()),
+             ('CALC.ELF', (ROOT / 'build/CALC.ELF').read_bytes()),
              ('BIG.ELF', (ROOT / 'build/BIG.ELF').read_bytes()),
              ('BAD.ELF', b'not an executable'),
              ('HUGE.ELF', bytes(256 * 1024 + 1)),

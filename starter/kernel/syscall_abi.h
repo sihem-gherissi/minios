@@ -32,7 +32,13 @@
 #define SYS_SLEEP UINT64_C(23)
 #define SYS_WAIT_MANY UINT64_C(24)
 #define SYS_NET_STATUS UINT64_C(25)
-#define SYS_CALL_COUNT 26u
+/* Console I/O. a0: handle with CAP_CONSOLE, a1: buffer, a2: length (<= CONSOLE_BYTES).
+ * WRITE prints ASCII. READ is non-blocking, for the foreground program only:
+ * SYS_EAGAIN when no key is waiting; Ctrl-C ends the program. */
+#define SYS_CONSOLE_WRITE UINT64_C(26)
+#define SYS_CONSOLE_READ UINT64_C(27)
+#define CONSOLE_BYTES 256u
+#define SYS_CALL_COUNT 28u
 #define WAIT_ITEMS 8u
 struct wait_item { uint64_t handle, signals; };
 #define SIGNAL_EXITED UINT64_C(1)

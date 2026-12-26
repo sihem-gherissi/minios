@@ -24,6 +24,7 @@ int64_t user_reap(uint64_t pid, int64_t *code);
 int user_info(unsigned slot, struct user_info *);
 void user_tick(struct interrupt_frame *);
 int user_process_selftest(void);
+int user_foreground(void); /* Is the running process the one the shell waits for? */
 int64_t user_run(const void *elf, size_t, struct ramfs *, cap_rights_t initial_rights);
 int user_fault(struct interrupt_frame *);
 void user_finish(struct interrupt_frame *, int64_t);
