@@ -13,7 +13,7 @@ struct process {
     uint64_t pid, slices, limit;
     int64_t result;
     enum user_state state;
-    unsigned managed;
+    unsigned managed, foreground; /* foreground: may read the console */
     struct object *wait_object;
     struct object *wait_objects[WAIT_ITEMS];
     uint64_t wait_masks[WAIT_ITEMS];
@@ -96,7 +96,7 @@ static int64_t load_process(const void *data, size_t size, struct ramfs *fs, cap
     bytes_zero(p->fx, sizeof(p->fx));
     p->fx[0] = 0x7f; p->fx[1] = 3; p->fx[24] = 0x80; p->fx[25] = 0x1f;
     p->pid = next_pid++; p->slices = 0; p->limit = 0; p->result = 0;
-    p->managed = 0; p->wait_object = NULL;
+    p->managed = p->foreground = 0; p->wait_object = NULL;
     (void)object_init(&p->object, OBJECT_PROCESS, process_destroy);
     p->state = USER_READY; *pid = p->pid;
     vm_space_select(NULL); unlock(flags); return SYS_OK;
@@ -218,6 +218,7 @@ int64_t user_run(const void *data, size_t size, struct ramfs *fs, cap_rights_t r
     uint64_t pid; int64_t code, result = user_spawn(data, size, fs, rights, &pid);
     if (result) return result;
     find(pid)->limit = 200;
+    find(pid)->foreground = 1;
     do {
         user_poll(); result = user_reap(pid, &code);
         unsigned ready = 0;
@@ -365,6 +366,7 @@ done:
     result->status = status; result->value = status ? 0 : bitmap;
     return 1;
 }
+int user_foreground(void) { return running && running->foreground; }
 int process_services(struct interrupt_frame *f, struct syscall_result *result) {
     uint64_t number = f->rax;
     if (number == SYS_WAIT_MANY) return wait_many(f, result);

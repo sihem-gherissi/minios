@@ -25,4 +25,9 @@ int mini_wait_many(const struct wait_item *, size_t, uint64_t ticks, uint64_t *r
 int mini_sleep(uint64_t ticks);
 int mini_yield(void);
 size_t mini_error(char *, size_t);
+/* Console I/O, after mini_init(). */
+int print(const char *);
+int print_number(int64_t);
+/* Read one edited line without the newline; returns its length or -1. */
+ssize_t read_line(char *, size_t);
 #endif

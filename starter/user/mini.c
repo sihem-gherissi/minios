@@ -104,3 +104,35 @@ int mini_wait_many(const struct wait_item *items, size_t count, uint64_t ticks, 
     *ready = r.value;
     return r.status ? fail(r.status) : 0;
 }
+static int put(const char *s, size_t n) {
+    while (n) {
+        size_t part = n > CONSOLE_BYTES ? CONSOLE_BYTES : n;
+        struct syscall_result r = syscall_invoke(SYS_CONSOLE_WRITE, directory, (uintptr_t)s, part, 0, 0, 0);
+        if (r.status) return fail(r.status);
+        s += part; n -= part;
+    }
+    return 0;
+}
+int print(const char *s) { size_t n = 0; while (s[n]) n++; return put(s, n); }
+int print_number(int64_t value) {
+    char text[24]; unsigned at = sizeof(text);
+    uint64_t rest = value < 0 ? UINT64_C(0) - (uint64_t)value : (uint64_t)value;
+    do { text[--at] = (char)('0' + rest % 10); rest /= 10; } while (rest);
+    if (value < 0) text[--at] = '-';
+    return put(text + at, sizeof(text) - at);
+}
+ssize_t read_line(char *line, size_t capacity) {
+    size_t used = 0;
+    if (!capacity) return fail(SYS_EINVAL);
+    for (;;) {
+        char c;
+        struct syscall_result r = syscall_invoke(SYS_CONSOLE_READ, directory, (uintptr_t)&c, 1, 0, 0, 0);
+        if (r.status == SYS_EAGAIN) { (void)mini_sleep(2); continue; }
+        if (r.status) return fail(r.status);
+        if (c == '\n') break;
+        if (c == '\b') { if (used) { used--; (void)print("\b \b"); } }
+        else if (used < capacity - 1) { line[used++] = c; (void)put(&c, 1); }
+    }
+    line[used] = 0; (void)print("\n");
+    return (ssize_t)used;
+}

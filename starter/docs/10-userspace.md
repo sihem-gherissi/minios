@@ -99,6 +99,12 @@ address spaces. Trusted kernel tasks retain arbitrary authority. No machine-chec
 or NMI recovery is claimed. The syscall stack and supervisor page permissions are
 actual protection; stack canaries and test success are not proofs of security.
 
+## Console
+
+`print`, `print_number` and `read_line` in user/mini.h use CONSOLE_WRITE (26) and
+CONSOLE_READ (27). Both need a handle with CAP_CONSOLE. Only the foreground
+program can read; Ctrl-C ends it while it is reading.
+
 ## Programs on disk
 
 The shell command `exec <file>` loads an ELF (at most 256 KiB, 8.3 name) from the

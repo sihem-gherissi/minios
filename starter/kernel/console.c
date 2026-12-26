@@ -4,7 +4,7 @@
 #define WIDTH 80u
 #define HEIGHT 25u
 static volatile uint16_t *const screen = (volatile uint16_t *)(uintptr_t)0xb8000;
-static unsigned row, column, enabled, shifts, extended, caps;
+static unsigned row, column, enabled, shifts, extended, caps, control;
 static void cursor(void) {
     unsigned position = row * WIDTH + column;
     out8(0x3d4, 14); out8(0x3d5, position >> 8);
@@ -55,7 +55,7 @@ int console_input(void) {
         unsigned char c = in8(0x3f8);
         if (c == '\r') return '\n';
         if (c == 127) return '\b';
-        if (c == '\n' || c == '\b' || (c >= 32 && c < 127)) return c;
+        if (c == 3 || c == '\n' || c == '\b' || (c >= 32 && c < 127)) return c;
     }
     for (unsigned attempt = 0; attempt < 16; attempt++) {
         uint8_t status = in8(0x64);
@@ -64,6 +64,9 @@ int console_input(void) {
         if (status & 0xe0) continue;
         if (code == 0xe0 || code == 0xe1) { extended = 1; continue; }
         if (extended) { extended = 0; continue; }
+        if (code == 29) { control = 1; continue; }
+        if (code == 157) { control = 0; continue; }
+        if (control && code == 46) return 3; /* Ctrl-C */
         if (code == 42) { shifts |= 1; continue; }
         if (code == 54) { shifts |= 2; continue; }
         if (code == 170) { shifts &= ~1u; continue; }
