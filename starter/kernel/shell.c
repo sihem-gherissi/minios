@@ -1,3 +1,5 @@
+#include "kheap.h"
+#include "fat32_load.h"
 #include "console.h"
 #include "net.h"
 #include "kv_client.h"
@@ -40,6 +42,23 @@ static char *word(char **rest) {
     if (*s) *s++ = 0;
     while (*s == ' ') s++;
     *rest = s; return start;
+}
+/* Load an ELF from the FAT32 root directory and run it like runfile. */
+static void exec_disk(const char *name) {
+    unsigned char *image;
+    uint32_t size;
+    switch (fat32_load(name, LAUNCH_ELF_BYTES, &image, &size)) {
+    case LOAD_OFFLINE: say("exec: FAT32 offline\n"); return;
+    case LOAD_MISSING: say("exec: file not found\n"); return;
+    case LOAD_SIZE: say("exec: file is empty or larger than 256 KiB\n"); return;
+    case LOAD_MEMORY: say("exec: out of memory\n"); return;
+    case LOAD_IO: say("exec: disk read error\n"); return;
+    case LOAD_OK: break;
+    }
+    int64_t status = user_run(image, size, filesystem, CAP_ALL);
+    kfree(image);
+    say("[exit] "); if (status < 0) say("-");
+    number(status < 0 ? UINT64_C(0) - (uint64_t)status : (uint64_t)status); say("\n");
 }
 static void execute(char *line) {
     char *rest = line, *command = word(&rest);
@@ -97,6 +116,11 @@ static void execute(char *line) {
         }
         result(status); return;
     }
+    if (same(command, "exec")) {
+        if (!name || !*name || *rest) say("Usage: exec <file>\n");
+        else exec_disk(name);
+        return;
+    }
     if (same(command, "kill")) {
         uint64_t pid = 0;
         if (!name || !*name || *rest) { say("Usage: kill <pid>\n"); return; }
@@ -138,7 +162,7 @@ static void execute(char *line) {
     }
     if (name) { say("Unexpected arguments\n"); return; }
     if (same(command, "help")) {
-        say("MiniOS64 commands:\nhelp clear version status mem uptime ls files disk save\ncat <name> | write <name> <text> | rm <name>\nrunfile <name> | programs | run <program> | spawn <program> | ps | kill <pid>\n");
+        say("MiniOS64 commands:\nhelp clear version status mem uptime ls files disk save\ncat <name> | write <name> <text> | rm <name>\nrunfile <name> | exec <file> | programs | run <program> | spawn <program> | ps | kill <pid>\n");
         say("Network: netinfo arp dhcp ping <ip> dns <host> kv <ip> <port> <cmd> nethelp\nUse save to persist files on a dedicated disk. Names are relative; no slash or dot-dot.\n");
     } else if (same(command, "version")) say("MiniOS64 x86_64 experimental kernel; ABI 1.4\n");
     else if (same(command, "status")) {

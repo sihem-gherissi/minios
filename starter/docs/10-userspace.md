@@ -98,3 +98,10 @@ is supplied. Sequential reuse of one arena does not establish separate concurren
 address spaces. Trusted kernel tasks retain arbitrary authority. No machine-check
 or NMI recovery is claimed. The syscall stack and supervisor page permissions are
 actual protection; stack canaries and test success are not proofs of security.
+
+## Programs on disk
+
+The shell command `exec <file>` loads an ELF (at most 256 KiB, 8.3 name) from the
+FAT32 root directory and runs it like `runfile`, including its time-slice limit.
+`make -C starter run-programs` builds a disk holding HELLO.ELF and BIG.ELF.
+`tools/mkfat32.py disk.img FILE...` puts your own files on a new image.
