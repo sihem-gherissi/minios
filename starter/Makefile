@@ -83,7 +83,7 @@ build/fault-%.elf: build/fault-%.o $(filter-out build/main.o,$(OBJS)) linker.ld
 build/fault-%.bin: build/fault-%.elf
 	$(OBJCOPY) -O binary $< $@
 
-test: build/kernel.bin $(FAULT_IMAGES) build/disk-demo.elf
+test: build/kernel.bin $(FAULT_IMAGES) build/disk-demo.elf build/HELLO.ELF build/BIG.ELF
 	python3 tests/test_boot.py --qemu "$(QEMU)"
 	$(MAKE) test-host
 	python3 tests/test_shell.py --qemu "$(QEMU)"
@@ -91,6 +91,7 @@ test: build/kernel.bin $(FAULT_IMAGES) build/disk-demo.elf
 	python3 tests/test_processes.py --qemu "$(QEMU)"
 	python3 tests/test_ipc.py --qemu "$(QEMU)"
 	python3 tests/test_exec.py --qemu "$(QEMU)"
+	python3 tests/test_exec_disk.py --qemu "$(QEMU)"
 
 build/test_memory: tests/test_memory.c kernel/bootmem.c kernel/pmm.c kernel/bootmem.h kernel/pmm.h
 	@mkdir -p build
@@ -206,6 +207,23 @@ build/user_launcher.o: user/launcher.c user/mini.h kernel/syscall_abi.h
 	$(CC) $(USER_CFLAGS) -c $< -o $@
 build/user-14.elf: build/user_launcher.o build/big_blob.o build/user_start.o build/user_call.o user/linker.ld
 	$(LD) -m elf_x86_64 -nostdlib -T user/linker.ld -o $@ $(filter %.o,$^)
+# Programs run from a FAT32 disk with the shell's exec command.
+build/user_hello.o: user/hello.c user/mini.h kernel/syscall_abi.h
+	@mkdir -p build
+	$(CC) $(USER_CFLAGS) -c $< -o $@
+build/hello.elf: build/user_hello.o build/user_mini.o build/user_start.o build/user_call.o user/linker.ld
+	$(LD) -m elf_x86_64 -nostdlib -T user/linker.ld -o $@ $(filter %.o,$^)
+build/HELLO.ELF: build/hello.elf tools/packelf.py
+	python3 tools/packelf.py $< $@
+build/BIG.ELF: build/big.embed.elf
+	cp $< $@
+build/programs.img: build/HELLO.ELF build/BIG.ELF tools/mkfat32.py
+	python3 tools/mkfat32.py $@ build/HELLO.ELF build/BIG.ELF
+
+run-programs: build/kernel.bin build/programs.img
+	$(QEMU) $(QEMU_FLAGS) -drive file=build/programs.img,format=raw,if=ide,index=0 -kernel $<
+.PHONY: run-programs
+
 build/user_blob.o: boot/user_blob.asm $(USER_IMAGES:.elf=.embed.elf)
 	$(AS) -f elf64 $< -o $@
 
@@ -266,3 +284,7 @@ build/test_kheap: tests/test_kheap.c kernel/kheap.c kernel/kheap.h kernel/vmm.h
 	@mkdir -p build
 	$(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -Ikernel -fsanitize=address,undefined \
 	    -fno-omit-frame-pointer -fno-pie -no-pie tests/test_kheap.c -o $@
+
+test-exec-disk: build/kernel.bin build/HELLO.ELF build/BIG.ELF
+	python3 tests/test_exec_disk.py --qemu "$(QEMU)"
+.PHONY: test-exec-disk
