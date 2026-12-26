@@ -3,7 +3,7 @@
 #include "bytes.h"
 static struct ramfs filesystem;
 #define ELF(n) extern const unsigned char user_elf_##n[], user_elf_##n##_end[];
-ELF(0) ELF(1) ELF(2) ELF(3) ELF(4) ELF(5) ELF(6) ELF(7) ELF(8) ELF(9) ELF(10) ELF(11) ELF(12)
+ELF(0) ELF(1) ELF(2) ELF(3) ELF(4) ELF(5) ELF(6) ELF(7) ELF(8) ELF(9) ELF(10) ELF(11) ELF(12) ELF(14)
 struct ramfs *user_filesystem(void) { return &filesystem; }
 static const unsigned char *const images[] = {user_elf_0,user_elf_1,user_elf_2,user_elf_3,user_elf_4,user_elf_5,user_elf_6,user_elf_7,user_elf_8,user_elf_9,user_elf_10,user_elf_11,user_elf_12};
 static const unsigned char *const ends[] = {user_elf_0_end,user_elf_1_end,user_elf_2_end,user_elf_3_end,user_elf_4_end,user_elf_5_end,user_elf_6_end,user_elf_7_end,user_elf_8_end,user_elf_9_end,user_elf_10_end,user_elf_11_end,user_elf_12_end};
@@ -32,6 +32,8 @@ int user_selftest(void) {
     result = user_run(user_elf_6, (size_t)(user_elf_6_end - user_elf_6), NULL, 0);
     if (result || pmm_free_count() != before || filesystem.root.refs != 1) return 221;
     RUN(12, 0);
+    /* Needs about 160 frames; the 2 MiB boot configuration does not have them. */
+    if (pmm_free_count() >= 256) RUN(14, 0);
     return 0;
 }
 

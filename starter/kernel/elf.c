@@ -1,7 +1,8 @@
 #include "elf.h"
 #include "bytes.h"
+#include "user_vm.h"
 #define BASE UINT64_C(0x40000000)
-#define LIMIT (BASE + 14 * 4096)
+#define LIMIT (BASE + USER_IMAGE_PAGES * 4096)
 struct header {
     unsigned char id[16]; uint16_t type, machine; uint32_t version;
     uint64_t entry, phoff, shoff; uint32_t flags;

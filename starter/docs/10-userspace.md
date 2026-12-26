@@ -36,8 +36,11 @@ and entries outside executable file bytes. Alignment must be zero or a power of
 two <=4096. Sections/debug data are not loaded. The test toolchain emits compatible
 static ELF; Linux binaries/PIE/dynamic libraries are not supported.
 
-Arena: 0x40000000..0x4000ffff (16 pages). ELF uses at most pages 0..13, page 14 is
-an unmapped stack guard, page 15 a zero-filled RW/NX stack. Segment BSS is zeroed.
+Arena: 0x40000000..0x400fffff (256 pages, 1 MiB). ELF uses at most pages 0..250,
+page 251 is an unmapped stack guard, pages 252..255 are a zero-filled RW/NX stack
+(16 KiB). Segment BSS is zeroed and allocated eagerly. PROCESS_SPAWN accepts ELF
+images up to 256 KiB, copied through the kernel heap. Programs loaded from RAMFS
+or FAT32 remain limited by those filesystems' file sizes.
 Readonly executable pages are RX, writable pages RW/NX, kernel leaf permissions
 remain supervisor-only. Parent U bits are set only to allow traversal to user
 leaves; they do not grant access to supervisor kernel leaves. Physical identity

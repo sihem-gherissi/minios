@@ -40,7 +40,7 @@ struct wait_item { uint64_t handle, signals; };
 #define SIGNAL_WRITABLE UINT64_C(4)
 #define SIGNAL_PEER_CLOSED UINT64_C(8)
 #define LAUNCH_GRANTS 8u
-#define LAUNCH_ELF_BYTES 16384u
+#define LAUNCH_ELF_BYTES (256u * 1024u)
 struct launch_grant { uint64_t source, rights; };
 #define SYS_EPIPE (-INT64_C(16))
 #define SYS_ETIMEDOUT (-INT64_C(17))

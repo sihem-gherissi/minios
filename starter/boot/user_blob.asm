@@ -52,4 +52,8 @@ global user_elf_12, user_elf_12_end
 user_elf_12:
 incbin "build/user-12.embed.elf"
 user_elf_12_end:
+global user_elf_14, user_elf_14_end
+user_elf_14:
+incbin "build/user-14.embed.elf"
+user_elf_14_end:
 section .note.GNU-stack noalloc noexec nowrite progbits

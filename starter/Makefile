@@ -22,7 +22,7 @@ OBJS += build/error.o build/fs.o build/fs_test.o
 OBJS += build/object.o build/handle.o build/handle_test.o
 OBJS += build/scheduler.o build/switch.o
 OBJS += build/bootmem.o build/bootinfo.o build/pmm.o build/vmm.o build/memory_test.o
-USER_IMAGES = $(foreach n,0 1 2 3 4 5 6 7 8 9 10 11 12,build/user-$(n).elf)
+USER_IMAGES = $(foreach n,0 1 2 3 4 5 6 7 8 9 10 11 12 14,build/user-$(n).elf)
 FAULTS = 6 8 13 14 15 16 17 18 19 20 100 101
 FAULT_OBJS = $(foreach n,$(FAULTS),build/fault-$(n).o)
 FAULT_IMAGES = $(foreach n,$(FAULTS),build/fault-$(n).bin)
@@ -191,8 +191,21 @@ build/probe-%.o: user/concurrent.asm
 	$(AS) -f elf64 -DPROBE=$* $< -o $@
 build/user-%.elf: build/user_demo_%.o build/user_mini.o build/user_start.o build/user_call.o user/linker.ld
 	$(LD) -m elf_x86_64 -nostdlib -T user/linker.ld -o $@ $(filter %.o,$^)
-build/user-%.embed.elf: build/user-%.elf
-	$(OBJCOPY) --strip-debug $< $@
+# Embed only headers and loadable bytes: page padding would cost kernel memory.
+build/user-%.embed.elf: build/user-%.elf tools/packelf.py
+	python3 tools/packelf.py $< $@
+build/user_big.o: user/big.c user/mini.h kernel/syscall_abi.h
+	$(CC) $(USER_CFLAGS) -c $< -o $@
+build/big.elf: build/user_big.o build/user_start.o build/user_call.o user/linker.ld
+	$(LD) -m elf_x86_64 -nostdlib -T user/linker.ld -o $@ $(filter %.o,$^)
+build/big.embed.elf: build/big.elf tools/packelf.py
+	python3 tools/packelf.py $< $@
+build/big_blob.o: user/big_blob.asm build/big.embed.elf
+	$(AS) -f elf64 $< -o $@
+build/user_launcher.o: user/launcher.c user/mini.h kernel/syscall_abi.h
+	$(CC) $(USER_CFLAGS) -c $< -o $@
+build/user-14.elf: build/user_launcher.o build/big_blob.o build/user_start.o build/user_call.o user/linker.ld
+	$(LD) -m elf_x86_64 -nostdlib -T user/linker.ld -o $@ $(filter %.o,$^)
 build/user_blob.o: boot/user_blob.asm $(USER_IMAGES:.elf=.embed.elf)
 	$(AS) -f elf64 $< -o $@
 

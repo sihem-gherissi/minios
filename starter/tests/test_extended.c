@@ -105,7 +105,7 @@ int main(int argc, char **argv) {
             for (unsigned j = 0; j < plan.count; j++) {
                 struct elf_segment *s = &plan.segments[j];
                 assert(s->offset <= length && s->filesz <= length - s->offset);
-                assert(s->address >= 0x40000000 && s->memsz <= 0x4000e000 - s->address);
+                assert(s->address >= 0x40000000 && s->memsz <= 0x400fb000 - s->address);
                 assert((s->flags & 3) != 3);
             }
         }
