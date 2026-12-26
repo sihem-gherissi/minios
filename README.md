@@ -1,8 +1,28 @@
 # minios
 
-[[https://github.com/sihem-gherissi/minios/actions/workflows/ci.yml/badge.svg]](https://github.com/sihem-gherissi/minios/actions/workflows/ci.yml)
+[![CI](https://github.com/sihem-gherissi/minios/actions/workflows/ci.yml/badge.svg)](https://github.com/sihem-gherissi/minios/actions/workflows/ci.yml)
 
 Bare-metal `x86_64` operating system kernel (`MiniOS64`) with capability-based security and a simple interactive shell.
+
+## Repository Layout
+- `starter/`: Active `MiniOS64` `x86_64` kernel, user programs, and tests.
+- `kernel/`, `boot/`, `user/`, and root `Makefile`: Legacy tree.
+
+## Build & Run
+Run commands from `starter/` (Ubuntu/WSL requirements: GCC/binutils, NASM, Make, Python 3, and QEMU x86):
+
+```bash
+sudo apt install build-essential binutils nasm qemu-system-x86 python3
+cd minios/starter
+make
+make test
+make run
+```
+
+Additional verified targets:
+- `make run-window`: Launch QEMU with a VGA window (requires a graphical environment).
+- `make debug`: Bind a GDB stub to loopback port `1234`.
+- `make demo-disk` and `make run-window DISK_IMAGE=disks/demo64.img`: Build and boot a separately seeded snapshot image.
 
 ## Highlights
 - **Kernel (`starter/kernel/`)**: Freestanding C11 (`-march=x86-64`), IDT/TSS/IST, PIT 100 Hz, PMM, 4 KiB W^X/NX VMM, Ring 3 ELF64 processes with private CR3, handles, and typed pipes.
