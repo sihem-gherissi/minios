@@ -18,7 +18,8 @@ def pack(data):
         ph = list(struct.unpack_from('<IIQQQQQQ', data, h[5] + i*56))
         if ph[0] == 0x6474e551 and ph[1] & 1:
             raise ValueError('Executable stack unsupported')
-        if ph[0] in (0, 4, 6, 0x6474e551):
+        # The fixed PHDRS script emits an empty data segment for programs without data.
+        if ph[0] in (0, 4, 6, 0x6474e551) or (ph[0] == 1 and not ph[6]):
             continue
         if ph[0] != 1 or ph[2] > len(data) or ph[5] > len(data)-ph[2] or ph[5] > ph[6]:
             raise ValueError('Unsupported/truncated load segment')

@@ -2,7 +2,11 @@
 #define STARTER_USER_VM_H
 #include "vmm.h"
 #define USER_BASE UINT64_C(0x40000000)
-#define USER_PAGES 16u
+/* One page table: up to 512 pages fit without further table frames.
+ * Top of the space: the stack, with one unmapped guard page below it. */
+#define USER_PAGES 256u
+#define USER_STACK_PAGES 4u
+#define USER_IMAGE_PAGES (USER_PAGES - USER_STACK_PAGES - 1u)
 #define USER_END (USER_BASE + USER_PAGES * PAGE_SIZE)
 #define PTE_USER UINT64_C(4)
 struct user_space {

@@ -3,6 +3,7 @@
 #include "elf.h"
 #include "bytes.h"
 #include "pipe.h"
+#include "kheap.h"
 struct process {
     struct object object; /* first: capability handle pins this process record */
     struct user_execution context;
@@ -27,8 +28,6 @@ static struct process *running;
 uint64_t user_host_sp, user_host_flags;
 static uint64_t next_pid = 1;
 static unsigned cursor, initialized;
-/* Syscalls run serially with IF=0. Copy the entire candidate ELF before loading. */
-static unsigned char launch_image[LAUNCH_ELF_BYTES];
 static void process_destroy(struct object *o) { ((struct process *)o)->state = USER_FREE; }
 static int64_t object_status(enum object_status s) {
     return s == OBJ_OK ? SYS_OK : s == OBJ_DENIED ? SYS_EACCESS :
@@ -83,7 +82,8 @@ static int64_t load_process(const void *data, size_t size, struct ramfs *fs, cap
             if (n) bytes_copy(vm_user_physical(slot), (const unsigned char *)data + s->offset + offset, n);
         }
     }
-    if (!vm_user_map(USER_PAGES - 1, PTE_WRITE | PTE_NX)) goto failed;
+    for (unsigned slot = USER_PAGES - USER_STACK_PAGES; slot < USER_PAGES; slot++)
+        if (!vm_user_map(slot, PTE_WRITE | PTE_NX)) goto failed;
     handle_t root = 0;
     if (fs && (result = fs_root(fs, &p->context.handles, rights, &root))) goto failed;
     p->context.filesystem = fs; p->context.active = p->context.transaction = 0;
@@ -303,12 +303,17 @@ static int64_t spawn_from_user(uint64_t image, uint64_t size, uint64_t grants_ad
     *out = 0;
     if (!size || size > LAUNCH_ELF_BYTES || count > LAUNCH_GRANTS) return SYS_EINVAL;
     struct launch_grant grants[LAUNCH_GRANTS];
-    if (!vm_user_read(launch_image, image, size) ||
+    if (!vm_user_check(image, size, 0) ||
         !vm_user_read(grants, grants_address, count * sizeof(grants[0]))) return SYS_EFAULT;
+    /* Syscalls run with IF=0. Copy the whole candidate ELF before loading it. */
+    unsigned char *copy = kmalloc(size);
+    if (!copy) return SYS_ENOMEM;
+    if (!vm_user_read(copy, image, size)) { kfree(copy); return SYS_EFAULT; }
     struct process *parent = running;
     uint64_t pid;
     vm_space_kernel(); vm_space_select(NULL);
-    int64_t status = load_process(launch_image, size, NULL, 0, &pid);
+    int64_t status = load_process(copy, size, NULL, 0, &pid);
+    kfree(copy);
     if (status) goto restore;
     struct process *child = find(pid);
     handle_t child_handles[LAUNCH_GRANTS];

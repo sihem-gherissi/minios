@@ -74,7 +74,7 @@ def run(qemu, ram):
                 assert root != kernel_root
                 text = leaf(root, 0x40000000)
                 data = leaf(root, 0x40001000)
-                stack = leaf(root, 0x4000f000)
+                stack = leaf(root, 0x400ff000)
                 assert not text & (2 | NX)
                 assert data & (2 | NX) == 2 | NX and stack & (2 | NX) == 2 | NX
                 kernel = leaf(root, names['__text_start'])
